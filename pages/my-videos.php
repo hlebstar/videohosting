@@ -1,17 +1,21 @@
 <?php
 session_start();
+require_once __DIR__ . '/../functions/database.php';
 
-// ЕСЛИ ПОЛЬЗОВАТЕЛЬ НЕ ВОШЕЛ  ПЕРЕНАПРАВЛЯЕМ НА ВХОД ДЛЯ ПУНКТА 3 В БУУДЩЕМ 
-// if (!isset($_SESSION['user_id'])) {
-//     header('Location: login.php');
-//     exit;
-// }
-
-if (!isset($_SESSION['user_name'])) {
-    $_SESSION['user_name'] = 'хлеб';
-    $_SESSION['user_email'] = 'hleb@gmail.com';
-    $_SESSION['user_id'] = 1;
+if (empty($_SESSION['user_id'] ?? null)) {
+    header('Location: login.php');
+    exit;
 }
+
+$pdo = getDB();
+$stmt = $pdo->prepare(
+    "SELECT id, title, description, filename, status, views, created_at
+     FROM videos
+     WHERE user_id = ?
+     ORDER BY created_at DESC"
+);
+$stmt->execute([$_SESSION['user_id']]);
+$myVideos = $stmt->fetchAll();
 ?>
 <!DOCTYPE html>
 <html lang="ru">
@@ -72,26 +76,32 @@ if (!isset($_SESSION['user_name'])) {
     </div>
 
     <div class="section-header">
-        <h2 class="section-title">История</h2>
-        <a href="#" class="view-all-link">Посмотреть все</a>
-    </div>
-    <div class="history-grid">
-        <a href="video.php?id=1" class="vid-card">
+    <h2 class="section-title">История</h2>
+    <a href="#" class="view-all-link">Посмотреть все</a>
+</div>
+
+<div class="history-grid">
+<?php if (empty($myVideos)): ?>
+    <p class="empty">Пока нет видео</p>
+<?php else: ?>
+    <?php foreach ($myVideos as $v): ?>
+        <a href="video.php?id=<?= (int)$v['id'] ?>" class="vid-card">
             <div class="vid-thumb-wrap">
-                <div class="vid-thumb no-img"><span>Видео загружается</span></div>
-                <span class="vid-duration">21:17</span>
+                <div class="vid-thumb no-img"><span>▶</span></div>
+                <span class="vid-duration">0:00</span>
             </div>
             <div class="vid-info">
                 <div class="vid-avatar"></div>
                 <div class="vid-meta-text">
-                    <h3 class="vid-title">Пример</h3>
-                    <p class="vid-author">собачкаафк</p>
-                    <p class="vid-stats">293 тыс. просмотров · 12 дн. назад</p>
+                    <h3 class="vid-title"><?= htmlspecialchars($v['title']) ?></h3>
+                    <p class="vid-author"><?= htmlspecialchars($_SESSION['user_name']) ?></p>
+                    <p class="vid-stats"><?= (int)$v['views'] ?> просмотров · <?= date('d.m.Y', strtotime($v['created_at'])) ?></p>
                 </div>
             </div>
         </a>
-       
-    </div>
+    <?php endforeach; ?>
+<?php endif; ?>
+</div>
 
     <div class="studio-table-section">
         <div class="studio-table-header">
@@ -112,48 +122,53 @@ if (!isset($_SESSION['user_name'])) {
                     <th>Комментарии</th>
                 </tr>
             </thead>
-            <tbody id="video-table-body">
-            
-                <tr>
-                    <td><input type="checkbox"></td>
-                    <td>
-                        <div class="table-vid-item">
-                            <div class="table-thumb"><span class="table-dur">0:13</span></div>
-                            <div class="table-vid-info">
-                                <div class="table-vid-title">Счетчик орешков после смерти остается с таким же количеством»</div>
-                                <div class="table-vid-desc">Видео игра паркур</div>
-                            </div>
+          
+
+<tbody id="video-table-body">
+<?php if (empty($myVideos)): ?>
+    <tr>
+        <td colspan="7">У вас пока нет загруженных видео</td>
+    </tr>
+<?php else: ?>
+    <?php foreach ($myVideos as $v): ?>
+        <tr>
+            <td><input type="checkbox"></td>
+            <td>
+                <div class="table-vid-item">
+                    <a href="video.php?id=<?= (int)$v['id'] ?>" class="table-thumb">
+                        <span class="table-dur">0:00</span>
+                    </a>
+                    <div class="table-vid-info">
+                        <div class="table-vid-title">
+                            <a href="video.php?id=<?= (int)$v['id'] ?>">
+                                <?= htmlspecialchars($v['title']) ?>
+                            </a>
                         </div>
-                    </td>
-                    <td><span style="color:#e74c3c;">Комментарии отключены</span></td>
-                    <td><span style="color:#666;"> По ссылке</span></td>
-                    <td><div style="color:#222;">21 мар. 2026 г.</div><div style="font-size:12px; color:#888;">Загружено</div></td>
-                    <td>1</td>
-                    <td>0</td>
-                </tr>
-               
-                <tr>
-                    <td><input type="checkbox"></td>
-                    <td>
-                        <div class="table-vid-item">
-                            <div class="table-thumb"><span class="table-dur">0:11</span></div>
-                            <div class="table-vid-info">
-                                <div class="table-vid-title">часть 2 Персонаж скрывается за ёлкой и мгновенно появляется»</div>
-                                <div class="table-vid-desc">Видео игра</div>
-                            </div>
+                        <div class="table-vid-desc">
+                            <?= htmlspecialchars(mb_strimwidth($v['description'] ?? '', 0, 80, '...')) ?>
                         </div>
-                    </td>
-                    <td><span style="color:#e74c3c;"> Комментарии отключены</span></td>
-                    <td><span style="color:#666;"> По ссылке</span></td>
-                    <td><div style="color:#222;">2 мар. 2026 г.</div><div style="font-size:12px; color:#888;">Загружено</div></td>
-                    <td>1</td>
-                    <td>0</td>
-                </tr>
-            </tbody>
+                    </div>
+                </div>
+            </td>
+            <td><span style="color:#666;">—</span></td>
+            <td><span style="color:#666;"><?= htmlspecialchars($v['status']) ?></span></td>
+            <td>
+                <div style="color:#222;"><?= date('d.m.Y', strtotime($v['created_at'])) ?></div>
+                <div style="font-size:12px; color:#888;">Загружено</div>
+            </td>
+            <td><?= (int)$v['views'] ?></td>
+            <td>0</td>
+        </tr>
+    <?php endforeach; ?>
+<?php endif; ?>
+</tbody>
+
+
         </table>
     </div>
 </main>
 
 <script src="../assets/js/my-videos.js"></script>
+<script src="../assets/js/header.js"></script>
 </body>
 </html>
