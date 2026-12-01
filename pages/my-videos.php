@@ -40,7 +40,6 @@ $myVideos = $stmt->fetchAll();
     <div class="channel-header">
         <div class="channel-avatar-wrap">
             <div class="channel-avatar" id="avatar-preview">
-                <!-- ВЫВОДИМ КАРТИНКУ, ЕСЛИ ОНА ЕСТЬ, ИЛИ БУКВУ -->
                 <?php if ($currentAvatar && $currentAvatar !== 'default.jpg'): ?>
                     <img src="../uploads/avatars/<?= htmlspecialchars($currentAvatar) ?>" alt="Аватар">
                 <?php else: ?>
@@ -48,7 +47,6 @@ $myVideos = $stmt->fetchAll();
                 <?php endif; ?>
             </div>
             
-            <!-- Скрытое поле для передачи ID в JS (если понадобится) -->
             <input type="hidden" id="user-id" value="<?= (int)$_SESSION['user_id'] ?>">
             
             <input type="file" id="avatar-input" accept="image/jpeg, image/png" style="display: none;">
@@ -76,12 +74,11 @@ $myVideos = $stmt->fetchAll();
                     <?php if (!empty($v['preview'])): ?>
                         <img src="../uploads/previews/<?= htmlspecialchars($v['preview']) ?>" alt="Обложка">
                     <?php else: ?>
-                        <div class="vid-thumb no-img"><span>▶</span></div>
+                        <video class="vid-thumb-video" src="../uploads/videos/<?= htmlspecialchars($v['filename']) ?>#t=0.1" preload="metadata" muted></video>
                     <?php endif; ?>
                     <span class="vid-duration">0:00</span>
                 </div>
                 <div class="vid-info">
-                    <!-- ВЫВОДИМ АВАТАРКУ ВОЗЛЕ ВИДЕО -->
                     <div class="vid-avatar">
                         <?php if ($currentAvatar && $currentAvatar !== 'default.jpg'): ?>
                             <img src="../uploads/avatars/<?= htmlspecialchars($currentAvatar) ?>" alt="Аватар">
@@ -133,7 +130,7 @@ $myVideos = $stmt->fetchAll();
                                     <?php if (!empty($v['preview'])): ?>
                                         <img src="../uploads/previews/<?= htmlspecialchars($v['preview']) ?>" alt="Обложка">
                                     <?php else: ?>
-                                        <span class="table-dur">0:00</span>
+                                        <video class="table-thumb-video" src="../uploads/videos/<?= htmlspecialchars($v['filename']) ?>#t=0.1" preload="metadata" muted></video>
                                     <?php endif; ?>
                                 </a>
                                 <div class="table-vid-info">

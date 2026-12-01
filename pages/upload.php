@@ -3,7 +3,6 @@
 session_start();
 require_once __DIR__ . '/../functions/database.php';
 
-// Добавьте эту строку:
 $pdo = getDB();
 if (empty($_SESSION['user_id'])) {
     header('Location: login.php');
@@ -33,17 +32,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $videoPath = $uploadDir . $fileName;
                 move_uploaded_file($_FILES['video']['tmp_name'], $videoPath);
 
-                // --- АВТОМАТИЧЕСКАЯ ГЕНЕРАЦИЯ ОБЛОЖКИ ЧЕРЕЗ FFMPEG ---
                 $previewDir = '../uploads/previews/';
                 if (!is_dir($previewDir)) mkdir($previewDir, 0777, true);
                 
                 $previewName = time() . '_preview.jpg';
                 $previewPath = $previewDir . $previewName;
                 
-                // Путь к ffmpeg.exe (если он лежит в корне проекта)
                 $ffmpegPath = __DIR__ . '/../ffmpeg.exe'; 
-                
-                // Команда: берем 1-й кадр (в 1 секунду видео), масштабируем до ширины 640px
                 $cmd = "$ffmpegPath -i \"$videoPath\" -ss 00:00:01 -vframes 1 -vf \"scale=640:-1\" \"$previewPath\" 2>&1";
                 exec($cmd);
 

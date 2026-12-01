@@ -9,8 +9,6 @@ if ($id < 1) {
 }
 
 $pdo = getDB();
-
-// ДОБАВЛЕНО: u.avatar AS author_avatar
 $stmt = $pdo->prepare(
     "SELECT v.*, u.login AS author, u.avatar AS author_avatar, c.name AS category
      FROM videos v
@@ -67,7 +65,6 @@ $isAuth = !empty($_SESSION['user_id']);
                 <h1 class="vid-name"><?= htmlspecialchars($video['title']) ?></h1>
 
                 <div class="streamer-info">
-                    <!-- ВЫВОД АВАТАРКИ АВТОРА -->
                     <div class="avatar">
                         <?php if (!empty($video['author_avatar']) && $video['author_avatar'] !== 'default.jpg'): ?>
                             <img src="../uploads/avatars/<?= htmlspecialchars($video['author_avatar']) ?>" alt="Аватар" style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%;">

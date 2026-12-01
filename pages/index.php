@@ -2,7 +2,6 @@
 require_once __DIR__ . '/../functions/database.php';
 $pdo = getDB();
 
-// ДОБАВЛЕНО: u.avatar AS author_avatar
 $videos = $pdo->query(
     "SELECT v.id, v.title, v.filename, v.preview, v.views, v.created_at, 
             u.login AS author, u.avatar AS author_avatar
@@ -75,18 +74,14 @@ $videos = $pdo->query(
             <?php foreach ($videos as $v): ?>
                 <a href="video.php?id=<?= (int)$v['id'] ?>" class="vid-card">
                     <div class="vid-thumb-wrap">
-                        <!-- ВЫВОД ОБЛОЖКИ -->
                         <?php if (!empty($v['preview'])): ?>
                             <img src="../uploads/previews/<?= htmlspecialchars($v['preview']) ?>" alt="Обложка">
                         <?php else: ?>
-                            <div class="vid-thumb no-img">
-                                <span>▶</span>
-                            </div>
+                            <video class="vid-thumb-video" src="../uploads/videos/<?= htmlspecialchars($v['filename']) ?>#t=0.1" preload="metadata" muted></video>
                         <?php endif; ?>
                         <span class="vid-duration">0:00</span>
                     </div>
                     <div class="vid-info">
-                        <!-- ВЫВОД АВАТАРКИ АВТОРА -->
                         <div class="vid-avatar">
                             <?php if (!empty($v['author_avatar']) && $v['author_avatar'] !== 'default.jpg'): ?>
                                 <img src="../uploads/avatars/<?= htmlspecialchars($v['author_avatar']) ?>" alt="Аватар">
