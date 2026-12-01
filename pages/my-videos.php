@@ -8,6 +8,13 @@ if (empty($_SESSION['user_id'] ?? null)) {
 }
 
 $pdo = getDB();
+
+// 1. Получаем текущий аватар пользователя
+$stmtAvatar = $pdo->prepare("SELECT avatar FROM users WHERE id = ?");
+$stmtAvatar->execute([$_SESSION['user_id']]);
+$currentAvatar = $stmtAvatar->fetchColumn();
+
+// 2. Получаем список видео
 $stmt = $pdo->prepare(
     "SELECT id, title, description, filename, preview, status, views, created_at
      FROM videos
@@ -32,7 +39,18 @@ $myVideos = $stmt->fetchAll();
 <main class="main" style="max-width: 1200px; padding: 0 20px;">
     <div class="channel-header">
         <div class="channel-avatar-wrap">
-            <div class="channel-avatar" id="avatar-preview"></div>
+            <div class="channel-avatar" id="avatar-preview">
+                <!-- ВЫВОДИМ КАРТИНКУ, ЕСЛИ ОНА ЕСТЬ, ИЛИ БУКВУ -->
+                <?php if ($currentAvatar && $currentAvatar !== 'default.jpg'): ?>
+                    <img src="../uploads/avatars/<?= htmlspecialchars($currentAvatar) ?>" alt="Аватар">
+                <?php else: ?>
+                    <span><?= mb_substr($_SESSION['user_name'], 0, 1) ?></span>
+                <?php endif; ?>
+            </div>
+            
+            <!-- Скрытое поле для передачи ID в JS (если понадобится) -->
+            <input type="hidden" id="user-id" value="<?= (int)$_SESSION['user_id'] ?>">
+            
             <input type="file" id="avatar-input" accept="image/jpeg, image/png" style="display: none;">
             <button class="btn-edit-avatar" id="btn-edit-avatar" title="Изменить фото">✎</button>
         </div>
@@ -63,7 +81,15 @@ $myVideos = $stmt->fetchAll();
                     <span class="vid-duration">0:00</span>
                 </div>
                 <div class="vid-info">
-                    <div class="vid-avatar"></div>
+                    <!-- ВЫВОДИМ АВАТАРКУ ВОЗЛЕ ВИДЕО -->
+                    <div class="vid-avatar">
+                        <?php if ($currentAvatar && $currentAvatar !== 'default.jpg'): ?>
+                            <img src="../uploads/avatars/<?= htmlspecialchars($currentAvatar) ?>" alt="Аватар">
+                        <?php else: ?>
+                            <span><?= mb_substr($_SESSION['user_name'], 0, 1) ?></span>
+                        <?php endif; ?>
+                    </div>
+                    
                     <div class="vid-meta-text">
                         <h3 class="vid-title"><?= htmlspecialchars($v['title']) ?></h3>
                         <p class="vid-author"><?= htmlspecialchars($_SESSION['user_name']) ?></p>

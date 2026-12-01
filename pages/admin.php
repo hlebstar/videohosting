@@ -1,6 +1,16 @@
 <?php
 session_start();
+require_once __DIR__ . '/../functions/database.php';
+$pdo = getDB();
 
+// Получаем все видео
+$stmt = $pdo->query("
+    SELECT v.id, v.title, v.status, u.login AS author 
+    FROM videos v 
+    JOIN users u ON u.id = v.user_id 
+    ORDER BY v.created_at DESC
+");
+$allVideos = $stmt->fetchAll();
 ?>
 <!DOCTYPE html>
 <html lang="ru">
@@ -60,36 +70,24 @@ session_start();
                             <th>Действие</th>
                         </tr>
                     </thead>
-                    <tbody id="vid-table">
-                        <tr>
-                            <td>1</td>
-                            <td>Пример видео</td>
-                            <td>user1</td>
-                            <td>
-                                <select class="status-sel" data-id="1">
-                                    <option value="none">нет ограничений</option>
-                                    <option value="violation">нарушение</option>
-                                    <option value="shadow">теневой бан</option>
-                                    <option value="ban">бан</option>
-                                </select>
-                            </td>
-                            <td><button class="btn-sm btn-save">Сохранить</button></td>
-                        </tr>
-                        <tr>
-                            <td>2</td>
-                            <td>Ещё одно видео</td>
-                            <td>user2</td>
-                            <td>
-                                <select class="status-sel" data-id="2">
-                                    <option value="none">нет ограничений</option>
-                                    <option value="violation">нарушение</option>
-                                    <option value="shadow">теневой бан</option>
-                                    <option value="ban">бан</option>
-                                </select>
-                            </td>
-                            <td><button class="btn-sm btn-save">Сохранить</button></td>
-                        </tr>
-                    </tbody>
+                   <tbody id="vid-table">
+    <?php foreach ($allVideos as $v): ?>
+        <tr>
+            <td><?= $v['id'] ?></td>
+            <td><?= htmlspecialchars($v['title']) ?></td>
+            <td><?= htmlspecialchars($v['author']) ?></td>
+            <td>
+                <select class="status-sel" data-id="<?= $v['id'] ?>">
+                    <option value="none" <?= $v['status'] === 'none' ? 'selected' : '' ?>>нет ограничений</option>
+                    <option value="violation" <?= $v['status'] === 'violation' ? 'selected' : '' ?>>нарушение</option>
+                    <option value="shadow" <?= $v['status'] === 'shadow' ? 'selected' : '' ?>>теневой бан</option>
+                    <option value="ban" <?= $v['status'] === 'ban' ? 'selected' : '' ?>>бан</option>
+                </select>
+            </td>
+            <td><button class="btn-sm btn-save">Сохранить</button></td>
+        </tr>
+    <?php endforeach; ?>
+</tbody>
                 </table>
             </div>
         </section>

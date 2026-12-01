@@ -9,8 +9,10 @@ if ($id < 1) {
 }
 
 $pdo = getDB();
+
+// ДОБАВЛЕНО: u.avatar AS author_avatar
 $stmt = $pdo->prepare(
-    "SELECT v.*, u.login AS author, c.name AS category
+    "SELECT v.*, u.login AS author, u.avatar AS author_avatar, c.name AS category
      FROM videos v
      JOIN users u ON u.id = v.user_id
      LEFT JOIN categories c ON c.id = v.category_id
@@ -65,7 +67,17 @@ $isAuth = !empty($_SESSION['user_id']);
                 <h1 class="vid-name"><?= htmlspecialchars($video['title']) ?></h1>
 
                 <div class="streamer-info">
-                    <div class="avatar"></div>
+                    <!-- ВЫВОД АВАТАРКИ АВТОРА -->
+                    <div class="avatar">
+                        <?php if (!empty($video['author_avatar']) && $video['author_avatar'] !== 'default.jpg'): ?>
+                            <img src="../uploads/avatars/<?= htmlspecialchars($video['author_avatar']) ?>" alt="Аватар" style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%;">
+                        <?php else: ?>
+                            <span style="display: flex; width: 100%; height: 100%; align-items: center; justify-content: center; font-weight: bold; color: #6f0875; background: #f0f0f0; border-radius: 50%;">
+                                <?= mb_substr($video['author'], 0, 1) ?>
+                            </span>
+                        <?php endif; ?>
+                    </div>
+                    
                     <div class="streamer-meta">
                         <div class="streamer-name"><?= htmlspecialchars($video['author']) ?></div>
                         <div class="streamer-cat"><?= htmlspecialchars($video['category'] ?? 'Без категории') ?></div>
@@ -109,7 +121,6 @@ $isAuth = !empty($_SESSION['user_id']);
         <?php if (!empty($_SESSION['user_id'])): ?>
             <form id="com-form" class="chat-form">
                 <input type="hidden" id="video-id" value="<?= (int)$video['id'] ?>">
-                <!-- ДОБАВЛЕНО: ID текущего пользователя для отправки в Python -->
                 <input type="hidden" id="user-id" value="<?= (int)$_SESSION['user_id'] ?>">
                 <input type="text" id="com-text" class="chat-input"
                        placeholder="Написать комментарий..." autocomplete="off">
