@@ -1,6 +1,70 @@
+
 <?php
 session_start();
+require_once __DIR__ . '/../functions/database.php';
 
+// Добавьте эту строку:
+$pdo = getDB();
+if (empty($_SESSION['user_id'])) {
+    header('Location: login.php');
+    exit;
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $title = trim($_POST['title'] ?? '');
+    $desc = trim($_POST['desc'] ?? '');
+    $cat = !empty($_POST['cat']) ? (int)$_POST['cat'] : null;
+    $user_id = $_SESSION['user_id'];
+
+    if (mb_strlen($title) < 3) {
+        $error = 'Название должно быть минимум 3 символа';
+    } else {
+        $fileName = null;
+        $previewName = null;
+
+        // Сохраняем видео
+        if (isset($_FILES['video']) && $_FILES['video']['error'] === UPLOAD_ERR_OK) {
+            $uploadDir = '../uploads/videos/';
+            if (!is_dir($uploadDir)) mkdir($uploadDir, 0777, true);
+
+            $ext = strtolower(pathinfo($_FILES['video']['name'], PATHINFO_EXTENSION));
+            if ($ext === 'mp4') {
+                $fileName = time() . '_' . basename($_FILES['video']['name']);
+                $videoPath = $uploadDir . $fileName;
+                move_uploaded_file($_FILES['video']['tmp_name'], $videoPath);
+
+                // --- АВТОМАТИЧЕСКАЯ ГЕНЕРАЦИЯ ОБЛОЖКИ ЧЕРЕЗ FFMPEG ---
+                $previewDir = '../uploads/previews/';
+                if (!is_dir($previewDir)) mkdir($previewDir, 0777, true);
+                
+                $previewName = time() . '_preview.jpg';
+                $previewPath = $previewDir . $previewName;
+                
+                // Путь к ffmpeg.exe (если он лежит в корне проекта)
+                $ffmpegPath = __DIR__ . '/../ffmpeg.exe'; 
+                
+                // Команда: берем 1-й кадр (в 1 секунду видео), масштабируем до ширины 640px
+                $cmd = "$ffmpegPath -i \"$videoPath\" -ss 00:00:01 -vframes 1 -vf \"scale=640:-1\" \"$previewPath\" 2>&1";
+                exec($cmd);
+
+            } else {
+                $error = 'Видео должно быть в формате .mp4';
+            }
+        } else {
+            $error = 'Выберите видеофайл';
+        }
+
+        // Сохраняем в БД
+        if ($fileName && empty($error)) {
+            $stmt = $pdo->prepare("INSERT INTO videos (user_id, title, description, category_id, filename, preview) VALUES (?, ?, ?, ?, ?, ?)");
+            // Если картинка сгенерировалась, $previewName будет содержать имя файла. Если нет — null.
+            $stmt->execute([$user_id, $title, $desc, $cat, $fileName, $previewName]);
+            
+            header("Location: my-videos.php");
+            exit;
+        }
+    }
+}
 ?>
 <!DOCTYPE html>
 <html lang="ru">
@@ -12,28 +76,9 @@ session_start();
 </head>
 <body>
 
-<header class="hd">
-    <div class="hd-in">
-        <a href="index.php" class="logo">
-            <span class="logo-icon"></span> VideoLA
-        </a>
+<?php require_once __DIR__ . '/../includes/header.php'; ?>
 
-        <form class="srch" action="index.php" method="get">
-            <input type="text" name="q" placeholder="Поиск видео..." class="srch-in">
-            <button type="submit" class="srch-btn">Найти</button>
-        </form>
 
-        <nav class="nav">
-            <a href="my-videos.php" class="nav-l">Мои видео</a>
-            <a href="upload.php" class="nav-l">Загрузить</a>
-        </nav>
-
-        <div class="hd-actions">
-            <a href="login.php" class="btn-out">Вход</a>
-            <a href="register.php" class="btn-in">Регистрация</a>
-        </div>
-    </div>
-</header>
 
 <main class="main studio-main">
     <div class="studio-header">
@@ -84,6 +129,13 @@ session_start();
                         </select>
                         <span class="f-err" id="err-cat"></span>
                     </div>
+                    <div class="settings-item">
+                        <div>
+                            <span style="font-weight: 500;">Комментарии и уведомления</span><br>
+                            <span style="color: #e74c3c; font-size: 12px;">Выключены</span>
+                        </div>
+                        <span>></span>
+                    </div>
                 </div>
 
                 
@@ -92,7 +144,7 @@ session_start();
             <div class="studio-col-right">
                 <div class="studio-card studio-preview-card">
                     <div class="preview-container" id="video-preview-container">
-                        <div class="preview-placeholder">Превью не выбрано</div>
+                        <div class="preview-placeholder">Видео не выбрано</div>
                     </div>
                     
                     <div class="file-info">
@@ -107,19 +159,6 @@ session_start();
                     </div>
                 </div>
 
-                <div class="studio-card settings-card">
-                    <div class="settings-item">
-                        <div>
-                            <span style="font-weight: 500;">Комментарии и уведомления</span><br>
-                            <span style="color: #e74c3c; font-size: 12px;">Выключены</span>
-                        </div>
-                        <span>></span>
-                    </div>
-                    <div class="settings-item">
-                        <span style="font-weight: 500;">Параметры доступа</span>
-                        <span>По ссылке v</span>
-                    </div>
-                </div>
             </div>
 
         </div>
@@ -127,5 +166,6 @@ session_start();
 </main>
 
 <script src="../assets/js/upload.js"></script>
+<script src="../assets/js/header.js"></script>
 </body>
 </html>
