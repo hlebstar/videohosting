@@ -8,18 +8,15 @@ if (empty($_SESSION['user_id'] ?? null)) {
 }
 
 $pdo = getDB();
-
-// 1. Получаем текущий аватар пользователя
 $stmtAvatar = $pdo->prepare("SELECT avatar FROM users WHERE id = ?");
 $stmtAvatar->execute([$_SESSION['user_id']]);
 $currentAvatar = $stmtAvatar->fetchColumn();
-
-// 2. Получаем список видео
 $stmt = $pdo->prepare(
-    "SELECT id, title, description, filename, preview, status, views, created_at
-     FROM videos
-     WHERE user_id = ?
-     ORDER BY created_at DESC"
+    "SELECT v.id, v.title, v.description, v.filename, v.preview, v.status, v.views, v.created_at,
+            (SELECT COUNT(*) FROM comments c WHERE c.video_id = v.id) AS comments_count
+     FROM videos v
+     WHERE v.user_id = ?
+     ORDER BY v.created_at DESC"
 );
 $stmt->execute([$_SESSION['user_id']]);
 $myVideos = $stmt->fetchAll();
@@ -50,7 +47,7 @@ $myVideos = $stmt->fetchAll();
             <input type="hidden" id="user-id" value="<?= (int)$_SESSION['user_id'] ?>">
             
             <input type="file" id="avatar-input" accept="image/jpeg, image/png" style="display: none;">
-            <button class="btn-edit-avatar" id="btn-edit-avatar" title="Изменить фото">✎</button>
+            <button class="btn-edit-avatar" id="btn-edit-avatar" title="Изменить фото">ред</button>
         </div>
         
         <div class="channel-info">
@@ -141,14 +138,33 @@ $myVideos = $stmt->fetchAll();
                                 </div>
                             </div>
                         </td>
-                        <td><span style="color:#666;">—</span></td>
-                        <td><span style="color:#666;"><?= htmlspecialchars($v['status']) ?></span></td>
+
+                        <td>
+                            <?php if ($v['status'] === 'none'): ?>
+                                <span style="color:#27ae60;">Все ок</span>
+                            <?php elseif ($v['status'] === 'violation'): ?>
+                                <span style="color:#e74c3c;">Жалоба</span>
+                            <?php else: ?>
+                                <span style="color:#e74c3c;">Блок</span>
+                            <?php endif; ?>
+                        </td>
+                        <td>
+                            <span style="color:#666;">
+                                <?php 
+                                    if ($v['status'] === 'none') echo 'Открыто';
+                                    elseif ($v['status'] === 'violation') echo 'Нарушение';
+                                    elseif ($v['status'] === 'shadow') echo 'Теневой бан';
+                                    else echo 'Бан';
+                                ?>
+                            </span>
+                        </td>
+
                         <td>
                             <div style="color:#222;"><?= date('d.m.Y', strtotime($v['created_at'])) ?></div>
                             <div style="font-size:12px; color:#888;">Загружено</div>
                         </td>
                         <td><?= (int)$v['views'] ?></td>
-                        <td>0</td>
+                        <td><?= (int)$v['comments_count'] ?></td>
                     </tr>
                 <?php endforeach; ?>
             <?php endif; ?>
