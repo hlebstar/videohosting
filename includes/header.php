@@ -5,6 +5,16 @@ if (session_status() === PHP_SESSION_NONE) {
 $isAuth = !empty($_SESSION['user_id']);
 $userName = $_SESSION['user_name'] ?? '';
 $userRole = $_SESSION['user_role'] ?? 'user';
+
+// Получаем аватарку пользователя для шапки
+$headerAvatar = null;
+if ($isAuth) {
+    require_once __DIR__ . '/../functions/database.php';
+    $pdoHeader = getDB();
+    $stmtHeaderAvatar = $pdoHeader->prepare("SELECT avatar FROM users WHERE id = ?");
+    $stmtHeaderAvatar->execute([$_SESSION['user_id']]);
+    $headerAvatar = $stmtHeaderAvatar->fetchColumn();
+}
 ?>
 <header class="hd">
     <div class="hd-in">
@@ -26,7 +36,16 @@ $userRole = $_SESSION['user_role'] ?? 'user';
             <div class="hd-actions">
                 <div class="user-menu">
                     <button class="user-avatar-btn" id="user-menu-btn" type="button">
-                        <div class="avatar-mini"></div>
+                        <!-- ВЫВОДИМ АВАТАРКУ В ШАПКЕ -->
+                        <div class="avatar-mini">
+                            <?php if ($headerAvatar && $headerAvatar !== 'default.jpg'): ?>
+                                <img src="../uploads/avatars/<?= htmlspecialchars($headerAvatar) ?>" alt="Аватар">
+                            <?php else: ?>
+                                <span style="font-size: 14px; font-weight: bold; color: #6f0875;">
+                                    <?= mb_substr($userName, 0, 1) ?>
+                                </span>
+                            <?php endif; ?>
+                        </div>
                     </button>
                     <div class="user-dropdown" id="user-dropdown">
                         <div class="dropdown-header">
