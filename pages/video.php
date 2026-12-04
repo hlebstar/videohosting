@@ -1,6 +1,6 @@
 <?php
 session_start();
-require_once __DIR__ . '/../functions/database.php';
+require_once __DIR__ . '/../functions/video_model.php'; 
 
 $id = (int)($_GET['id'] ?? 0);
 if ($id < 1) {
@@ -8,38 +8,18 @@ if ($id < 1) {
     exit;
 }
 
-$pdo = getDB();
-$stmt = $pdo->prepare(
-    "SELECT v.*, u.login AS author, u.avatar AS author_avatar, c.name AS category
-     FROM videos v
-     JOIN users u ON u.id = v.user_id
-     LEFT JOIN categories c ON c.id = v.category_id
-     WHERE v.id = ?"
-);
-$stmt->execute([$id]);
-$video = $stmt->fetch();
-
+$video = getVideoById($id);
 if (!$video) {
     echo 'Видео не найдено';
     exit;
 }
 
-$pdo->prepare("UPDATE videos SET views = views + 1 WHERE id = ?")->execute([$id]);
-
-$stmt = $pdo->prepare(
-    "SELECT cm.text, cm.created_at, u.login
-     FROM comments cm
-     JOIN users u ON u.id = cm.user_id
-     WHERE cm.video_id = ?
-     ORDER BY cm.created_at ASC"
-);
-$stmt->execute([$id]);
-$comments = $stmt->fetchAll();
+incrementVideoViews($id);
+$comments = getCommentsByVideoId($id);
 
 $src = '../uploads/videos/' . htmlspecialchars($video['filename']);
 $isAuth = !empty($_SESSION['user_id']);
 ?>
-
 <!DOCTYPE html>
 <html lang="ru">
 <head>

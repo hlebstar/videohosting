@@ -1,6 +1,4 @@
 document.addEventListener('DOMContentLoaded', () => {
-    console.log('Скрипт my-videos.js загружен');
-
     const menuBtn = document.getElementById('user-menu-btn');
     const dropdown = document.getElementById('user-dropdown');
 
@@ -18,15 +16,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const searchInput = document.getElementById('video-search');
     const tableBody = document.getElementById('video-table-body');
-    
+
     if (searchInput && tableBody) {
-        searchInput.addEventListener('input', function() {
+        searchInput.addEventListener('input', function () {
             const query = this.value.toLowerCase().trim();
             const rows = tableBody.querySelectorAll('tr');
-            let visibleCount = 0;
 
             rows.forEach(row => {
-                // Ищем текст в заголовке видео
                 const titleElement = row.querySelector('.table-vid-title');
                 if (!titleElement) return;
 
@@ -34,18 +30,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 if (text.includes(query)) {
                     row.style.display = '';
-                    visibleCount++;
                 } else {
-                    row.style.display = 'none'; 
+                    row.style.display = 'none';
                 }
             });
-            
-          
         });
     }
-});
 
-    //Загрузка аватара
     const avatarInput = document.getElementById('avatar-input');
     const btnEditAvatar = document.getElementById('btn-edit-avatar');
     const avatarPreview = document.getElementById('avatar-preview');
@@ -55,25 +46,33 @@ document.addEventListener('DOMContentLoaded', () => {
             avatarInput.click();
         });
 
-        avatarInput.addEventListener('change', function() {
+        avatarInput.addEventListener('change', async function () {
             const file = this.files[0];
             if (!file) return;
 
-            if (!file.type.startsWith('image/')) {
-                alert('Пожалуйста, выберите картинку (JPG или PNG)');
-                return;
-            }
-
-            if (file.size > 2 * 1024 * 1024) {
-                alert('Картинка должна быть меньше 2 МБ');
-                return;
-            }
-
             const reader = new FileReader();
-            reader.onload = function(e) {
-
+            reader.onload = function (e) {
                 avatarPreview.innerHTML = `<img src="${e.target.result}" alt="Аватар">`;
             };
             reader.readAsDataURL(file);
+
+            const formData = new FormData();
+            formData.append('avatar', file);
+
+            try {
+                const res = await fetch('../functions/upload_avatar.php', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await res.json();
+
+                if (!data.ok) {
+                    alert('Ошибка: ' + data.error);
+                }
+            } catch (e) {
+                console.error(e);
+                alert('Ошибка сети при загрузке');
+            }
         });
     }
+});

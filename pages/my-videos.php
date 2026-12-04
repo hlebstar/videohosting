@@ -1,25 +1,15 @@
 <?php
 session_start();
-require_once __DIR__ . '/../functions/database.php';
+require_once __DIR__ . '/../functions/user_model.php';
+require_once __DIR__ . '/../functions/video_model.php';
 
 if (empty($_SESSION['user_id'] ?? null)) {
     header('Location: login.php');
     exit;
 }
 
-$pdo = getDB();
-$stmtAvatar = $pdo->prepare("SELECT avatar FROM users WHERE id = ?");
-$stmtAvatar->execute([$_SESSION['user_id']]);
-$currentAvatar = $stmtAvatar->fetchColumn();
-$stmt = $pdo->prepare(
-    "SELECT v.id, v.title, v.description, v.filename, v.preview, v.status, v.views, v.created_at,
-            (SELECT COUNT(*) FROM comments c WHERE c.video_id = v.id) AS comments_count
-     FROM videos v
-     WHERE v.user_id = ?
-     ORDER BY v.created_at DESC"
-);
-$stmt->execute([$_SESSION['user_id']]);
-$myVideos = $stmt->fetchAll();
+$currentAvatar = getUserAvatar($_SESSION['user_id']);  
+$myVideos = getUserVideos($_SESSION['user_id']);
 ?>
 <!DOCTYPE html>
 <html lang="ru">

@@ -1,53 +1,102 @@
-let liked = false;
-let disliked = false;
+document.addEventListener('DOMContentLoaded', () => {
+    const videoId = document.getElementById('video-id')?.value;
+    
+    // Берем ID пользователя из скрытого поля, которое вывел PHP
+    const userId = document.getElementById('user-id')?.value;
 
-document.getElementById('btn-like')?.addEventListener('click', function () {
-    if (liked) return;
-    const el = document.getElementById('likes');
-    el.textContent = parseInt(el.textContent) + 1;
-    liked = true;
-});
+    async function sendVote(type) {
+        if (!videoId) return;
+        if (!userId) {
+            alert('Войдите в аккаунт, чтобы ставить лайки');
+            return;
+        }
 
-document.getElementById('btn-dislike')?.addEventListener('click', function () {
-    if (disliked) return;
-    const el = document.getElementById('dislikes');
-    el.textContent = parseInt(el.textContent) + 1;
-    disliked = true;
-});
+        try {
+            const res = await fetch('http://127.0.0.1:8001/api/v1/like', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ video_id: parseInt(videoId), user_id: parseInt(userId), type: type })
+            });
+            const data = await res.json();
 
-document.getElementById('com-form')?.addEventListener('submit', function (e) {
-    e.preventDefault();
+            if (data.error || data.detail) {
+                alert(data.error || data.detail);
+                return;
+            }
 
-    const input = document.getElementById('com-text');
-    const text  = input.value.trim();
-    const err   = document.getElementById('err-com');
-
-    err.textContent = '';
-
-    if (text.length < 2) {
-        err.textContent = 'Минимум 2 символа';
-        return;
+            if (data.ok) {
+                document.getElementById('likes').textContent = data.likes;
+                document.getElementById('dislikes').textContent = data.dislikes;
+            }
+        } catch (e) {
+            console.error(e);
+            alert('Ошибка сети. Запущен ли Python-сервер?');
+        }
     }
 
-    const list = document.getElementById('com-list');
-    if (!list) return;
+    document.getElementById('btn-like')?.addEventListener('click', () => sendVote('like'));
+    document.getElementById('btn-dislike')?.addEventListener('click', () => sendVote('dislike'));
 
-    const msg = document.createElement('div');
-    msg.className = 'chat-msg';
+    //коменты
+    document.getElementById('com-form')?.addEventListener('submit', async function (e) {
+        e.preventDefault();
 
-    const user = document.createElement('span');
-    user.className = 'chat-user';
-    user.textContent = 'Вы';
+        const input = document.getElementById('com-text');
+        const err = document.getElementById('err-com');
+        const text = input.value.trim();
 
-    const txt = document.createElement('span');
-    txt.className = 'chat-text';
-    txt.textContent = ' ' + text;
+        if (err) err.textContent = '';
 
-    msg.appendChild(user);
-    msg.appendChild(txt);
+        if (!userId) {
+            if (err) err.textContent = 'Войдите, чтобы комментировать';
+            return;
+        }
 
-    list.appendChild(msg);
-    list.scrollTop = list.scrollHeight;
+        if (text.length < 2) {
+            if (err) err.textContent = 'Минимум 2 символа';
+            return;
+        }
 
-    input.value = '';
+        try {
+            const res = await fetch('http://127.0.0.1:8001/api/v1/comments', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ 
+                    video_id: parseInt(videoId), 
+                    text: text,
+                    user_id: parseInt(userId) 
+                })
+            });
+            const data = await res.json();
+
+            if (data.detail || data.error) {
+                if (err) err.textContent = data.detail || data.error;
+                return;
+            }
+
+            if (data.ok) {
+                const list = document.getElementById('com-list');
+                const msg = document.createElement('div');
+                msg.className = 'chat-msg';
+
+                const user = document.createElement('span');
+                user.className = 'chat-user';
+                user.textContent = data.comment.login;
+
+                const txt = document.createElement('span');
+                txt.className = 'chat-text';
+                txt.textContent = ' ' + data.comment.text;
+
+                msg.appendChild(user);
+                msg.appendChild(txt);
+                list.appendChild(msg);
+                list.scrollTop = list.scrollHeight;
+                
+                input.value = '';
+            }
+        } catch (e) {
+            console.error(e);
+            if (err) err.textContent = 'Ошибка сети. Запущен ли Python-сервер?';
+        }
+    });
 });

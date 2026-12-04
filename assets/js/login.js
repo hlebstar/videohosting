@@ -1,26 +1,34 @@
-document.getElementById('login-form').addEventListener('submit', function(e) {
+document.getElementById('login-form').addEventListener('submit', async function (e) {
     e.preventDefault();
-
-    let ok = true;
-
-    const login = document.getElementById('login').value.trim();
-    const pass  = document.getElementById('pass').value;
-
     document.querySelectorAll('.f-err').forEach(el => el.textContent = '');
 
-    if (login.length < 3) {
-        document.getElementById('err-login').textContent = 'Введите логин или email';
-        ok = false;
-    }
+    const body = {
+        login: document.getElementById('login').value.trim(),
+        pass:  document.getElementById('pass').value
+    };
 
-    if (pass.length < 6) {
-        document.getElementById('err-pass').textContent = 'Минимум 6 символов';
-        ok = false;
-    }
+    try {
+        const res = await fetch('../api/login.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'same-origin',  // важно для сессии
+            body: JSON.stringify(body)
+        });
+        const data = await res.json();
 
-    if (ok) {
-      
-        alert('Валидация прошла! Можно отправлять на сервер');
-        
+        if (data.error) {
+            document.getElementById('err-pass').textContent = data.error;
+            return;
+        }
+
+        if (data.ok) {
+            if (data.user.role === 'admin') {
+                window.location.href = 'admin.php';
+            } else {
+                window.location.href = 'my-videos.php';
+            }
+        }
+    } catch (err) {
+        alert('Ошибка сети');
     }
 });

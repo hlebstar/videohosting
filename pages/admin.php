@@ -1,18 +1,9 @@
 <?php
 session_start();
-require_once __DIR__ . '/../functions/database.php';
-$pdo = getDB();
-$allVideos = $pdo->query(
-    "SELECT v.id, 
-    v.title, v.status, 
-    u.login AS author FROM videos v 
-    JOIN users u ON u.id = v.user_id 
-    ORDER BY v.created_at DESC")->fetchAll();
-$allUsers = $pdo->query("SELECT id, login, 
-email, 
-role FROM users")->fetchAll();
-$allCats = $pdo->query("SELECT id, 
-name FROM categories")->fetchAll();
+require_once __DIR__ . '/../functions/admin_model.php';
+$allVideos = getAllVideosForAdmin();
+$allUsers = getAllUsers();
+$allCats = getAllCategories();
 ?>
 <!DOCTYPE html>
 <html lang="ru">

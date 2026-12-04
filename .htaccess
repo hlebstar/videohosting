@@ -1,0 +1,11 @@
+# Включаем модуль перезаписи
+RewriteEngine On
+
+# Запрещаем прямой доступ к файлам .js и .css
+# Если запрос НЕ содержит ваш домен в качестве источника (Referer), возвращаем 403
+RewriteCond %{REQUEST_FILENAME} \.(js|css)$ [NC]
+RewriteCond %{HTTP_REFERER} !^https?://(www\.)?localhost [NC]
+RewriteCond %{HTTP_REFERER} !^https?://(www\.)?127\.0\.0\.1 [NC]
+# Если сайт будет на реальном домене, добавьте его сюда:
+# RewriteCond %{HTTP_REFERER} !^https?://(www\.)?ваш-домен\.ru [NC]
+RewriteRule ^ - [F,L]

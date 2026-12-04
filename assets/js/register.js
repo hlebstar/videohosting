@@ -1,38 +1,41 @@
-document.getElementById('reg-form').addEventListener('submit', function(e) {
+document.getElementById('reg-form').addEventListener('submit', async function (e) {
     e.preventDefault();
-
-    let ok = true;
-
-    const login = document.getElementById('login').value.trim();
-    const email = document.getElementById('email').value.trim();
-    const pass  = document.getElementById('pass').value;
-    const pass2 = document.getElementById('pass2').value;
 
     document.querySelectorAll('.f-err').forEach(el => el.textContent = '');
 
-    if (login.length < 3) {
-        document.getElementById('err-login').textContent = 'Минимум 3 символа';
-        ok = false;
-    }
+    const body = {
+        login: document.getElementById('login').value.trim(),
+        email: document.getElementById('email').value.trim(),
+        pass:  document.getElementById('pass').value,
+        pass2: document.getElementById('pass2').value
+    };
 
-    if (!email.includes('@') || !email.includes('.')) {
-        document.getElementById('err-email').textContent = 'Некорректный email';
-        ok = false;
-    }
+    try {
+        const res = await fetch('../api/register.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+           credentials: 'same-origin',
+            body: JSON.stringify(body)
+        });
+        const data = await res.json();
 
-    if (pass.length < 6) {
-        document.getElementById('err-pass').textContent = 'Минимум 6 символов';
-        ok = false;
-    }
+        if (data.errors) {
+            for (const [key, msg] of Object.entries(data.errors)) {
+                const el = document.getElementById('err-' + key);
+                if (el) el.textContent = msg;
+            }
+            return;
+        }
 
-    if (pass !== pass2) {
-        document.getElementById('err-pass2').textContent = 'Пароли не совпадают';
-        ok = false;
-    }
+        if (data.error) {
+            alert(data.error);
+            return;
+        }
 
-    if (ok) {
-       
-        alert('Валидация прошла! Можно отправлять на сервер');
-        
+        if (data.ok) {
+            window.location.href = 'my-videos.php';
+        }
+    } catch (err) {
+        alert('Ошибка сети');
     }
 });

@@ -39,7 +39,7 @@ document.addEventListener('DOMContentLoaded', () => {
         maxIndex = Math.max(0, total - visible);
         if (current > maxIndex) current = maxIndex;
 
-        const itemWidth = items[0].offsetWidth + 16; // gap
+        const itemWidth = items[0].offsetWidth + 16; 
         track.style.transform = `translateX(-${current * itemWidth}px)`;
 
         // Точки

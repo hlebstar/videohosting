@@ -3,8 +3,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const videoInput = document.getElementById('video');
     const cancelBtn = document.querySelector('.studio-actions .btn-out');
 
-    //валидация и отправка
-    form?.addEventListener('submit', function (e) {
+    form?.addEventListener('submit', async function (e) {
         e.preventDefault();
 
         let ok = true;
@@ -42,14 +41,35 @@ document.addEventListener('DOMContentLoaded', () => {
         btn.disabled = true;
         btn.textContent = 'Загрузка...';
 
-        setTimeout(() => {
-            alert('Валидация прошла! Видео готово к отправке на сервер');
+        const formData = new FormData(form);
+
+        try {
+            const res = await fetch('../api/upload.php', {
+                method: 'POST',
+                body: formData
+            });
+            const data = await res.json();
+            console.log('Ответ сервера:', data);
+
+            if (data.error) {
+                alert(data.error);
+                btn.disabled = false;
+                btn.textContent = 'Сохранить';
+                return;
+            }
+
+            if (data.ok) {
+                alert('Видео загружено!');
+                window.location.href = 'my-videos.php';
+            }
+        } catch (err) {
+            console.error(err);
+            alert('Ошибка сети');
             btn.disabled = false;
             btn.textContent = 'Сохранить';
-        }, 800);
+        }
     });
 
-    //превью видео 
     videoInput?.addEventListener('change', function () {
         const file = this.files[0];
         const container = document.getElementById('video-preview-container');
@@ -58,14 +78,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (!file) {
             container.innerHTML = '<div class="preview-placeholder">Превью не выбрано</div>';
-            fileNameEl.textContent = 'не выбран';
-            videoLinkEl.textContent = 'https://videola.ru/watch/...';
+            if (fileNameEl) fileNameEl.textContent = 'не выбран';
+            if (videoLinkEl) videoLinkEl.textContent = 'https://videola.ru/watch/...';
             return;
         }
 
-        fileNameEl.textContent = file.name;
-        const fakeId = Math.random().toString(36).substring(2, 10);
-        videoLinkEl.textContent = `https://videola.ru/watch/${fakeId}`;
+        if (fileNameEl) fileNameEl.textContent = file.name;
+        if (videoLinkEl) {
+            const fakeId = Math.random().toString(36).substring(2, 10);
+            videoLinkEl.textContent = `https://videola.ru/watch/${fakeId}`;
+        }
 
         const url = URL.createObjectURL(file);
         container.innerHTML = `<video src="${url}" controls></video>`;
@@ -76,18 +98,18 @@ document.addEventListener('DOMContentLoaded', () => {
             form.reset();
             document.getElementById('video-preview-container').innerHTML =
                 '<div class="preview-placeholder">Превью не выбрано</div>';
-            document.getElementById('file-name').textContent = 'не выбран';
-            document.getElementById('video-link').textContent = 'https://videola.ru/watch/...';
+            const fileNameEl = document.getElementById('file-name');
+            const videoLinkEl = document.getElementById('video-link');
+            if (fileNameEl) fileNameEl.textContent = 'не выбран';
+            if (videoLinkEl) videoLinkEl.textContent = 'https://videola.ru/watch/...';
             document.querySelectorAll('.f-err').forEach(el => el.textContent = '');
         }
     });
 
-    //перкключатель коментов
     const commentItem = document.querySelector('.settings-item');
     if (commentItem) {
         let commentsOn = false;
         commentItem.style.cursor = 'pointer';
-
         commentItem.addEventListener('click', function () {
             commentsOn = !commentsOn;
             const status = this.querySelector('span[style*="color"]');

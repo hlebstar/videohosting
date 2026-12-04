@@ -1,16 +1,7 @@
 <?php
-require_once __DIR__ . '/../functions/database.php';
-$pdo = getDB();
+require_once __DIR__ . '/../functions/video_model.php';
 
-$videos = $pdo->query(
-    "SELECT v.id, v.title, v.filename, v.preview, v.views, v.created_at, 
-            u.login AS author, u.avatar AS author_avatar
-     FROM videos v
-     JOIN users u ON u.id = v.user_id
-     WHERE v.status IN ('none', 'violation')
-     ORDER BY v.created_at DESC
-     LIMIT 20"
-)->fetchAll();
+$videos = getLatestVideos(20);
 ?>
 <!DOCTYPE html>
 <html lang="ru">

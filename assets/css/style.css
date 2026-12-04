@@ -1625,3 +1625,90 @@ body.auth-page .btn {
 .vid-thumb-wrap {
     transition: box-shadow 0.2s ease;
 }
+
+/* Обложки видео */
+.vid-thumb-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.table-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 4px;
+}
+
+/* Если обложки нет, стилизуем заглушку в таблице */
+.table-thumb {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #e5e5e5;
+}
+.channel-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 50%;
+}
+
+/* Аватарка в шапке */
+.avatar-mini {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: #fff;
+    border: 2px solid rgba(255,255,255,0.5);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.avatar-mini img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* Аватарка возле видео */
+.vid-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--purple);
+    flex-shrink: 0;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-weight: bold;
+    font-size: 16px;
+}
+
+.vid-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.vid-thumb-video {
+    width:  100%;
+    height:  100%;
+    object-fit: cover;
+    display: block;
+    pointer-events: none;
+}
+
+.table-thumb-video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 4px;
+    display: block;
+    pointer-events: none;
+}
